@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffc2dc">
+<title>Il Viaggio</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#ffe4ef;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,226,239,.78);backdrop-filter:blur(4px);z-index:5}
+  .ov.hidden{display:none}
+  .card{background:#fff;border-radius:26px;padding:26px 24px;max-width:340px;width:84%;text-align:center;box-shadow:0 12px 40px rgba(255,95,162,.3);color:#7a2a4d}
+  .card h1{margin:0 0 8px;font-size:26px;color:#ff5fa2}
+  .card p{margin:0 0 18px;font-size:15px;line-height:1.45;white-space:pre-line}
+  .card button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 30px;background:#ff5fa2;color:#fff;box-shadow:0 6px 16px rgba(255,95,162,.4)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ov" class="ov"><div class="card"><h1 id="ovT"></h1><p id="ovP"></p><button id="ovB">Via</button></div></div>
+<script>
+
+const FAST = /fast/.test(location.search);
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, U = 1, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  U = Math.max(0.6, Math.min(W, H * 0.62) / 400);
+}
+addEventListener("resize", resize); resize();
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+let ac = null;
+function tone(f, d, v, type) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(v || 0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (d || 0.12));
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (d || 0.12));
+  } catch (e) {}
+}
+const hooks = { down() {}, move() {} };
+const ptr = {};
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault(); ptr[e.pointerId] = 1;
+  const s = e.clientX < W / 2 ? 0 : 1; hooks.down(s, e.clientX, e.clientY); hooks.move(s, e.clientX, e.clientY);
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptr[e.pointerId]) return; const s = e.clientX < W / 2 ? 0 : 1; hooks.move(s, e.clientX, e.clientY);
+});
+const upf = e => { delete ptr[e.pointerId]; };
+cv.addEventListener("pointerup", upf); cv.addEventListener("pointercancel", upf);
+const keys = {};
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (!keys[k]) { if (k === "a") hooks.down(0); if (k === "l") hooks.down(1); }
+  keys[k] = 1;
+});
+addEventListener("keyup", e => { delete keys[e.key.toLowerCase()]; });
+
+function showOv(t, p, b, cb) {
+  $("ovT").textContent = t; $("ovP").textContent = p; $("ovB").textContent = b;
+  $("ov").classList.remove("hidden");
+  $("ovB").onclick = () => { $("ov").classList.add("hidden"); cb(); };
+}
+function txt(s, x, y, size, color, align, bold) {
+  ctx.font = (bold === false ? "" : "bold ") + size + "px system-ui,sans-serif";
+  ctx.textAlign = align || "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color || "#7a2a4d"; ctx.fillText(s, x, y);
+}
+function pill(s, x, y, size) {
+  ctx.font = "bold " + size + "px system-ui,sans-serif";
+  const w = ctx.measureText(s).width + 28 * U, h = size + 16 * U;
+  ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  txt(s, x, y, size, "#7a2a4d");
+}
+function heart(x, y, s, c) {
+  ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.6, y - s * 1.1, x, y - s * 0.35);
+  ctx.bezierCurveTo(x + s * 0.6, y - s * 1.1, x + s * 1.5, y - s * 0.2, x, y + s * 0.9);
+  ctx.fill();
+}
+function shadow(x, y, s) {
+  ctx.fillStyle = "rgba(90,30,60,.18)"; ctx.beginPath(); ctx.ellipse(x, y, s * 0.9, s * 0.2, 0, 0, 6.283); ctx.fill();
+}
+function ell(x, y, rx, ry, c, rot) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 6.283); ctx.fill(); }
+
+// ----- il panda -----
+function panda(x, y, s, sh) {
+  if (sh !== false) shadow(x, y + s * 1.05, s);
+  const bob = Math.sin(now * 5) * s * 0.02;
+  ell(x - s * 0.45, y + s * 0.85, s * 0.28, s * 0.22, "#3a2a35"); ell(x + s * 0.45, y + s * 0.85, s * 0.28, s * 0.22, "#3a2a35");
+  ell(x, y + s * 0.4 + bob, s * 0.75, s * 0.7, "#ffffff");
+  ell(x - s * 0.78, y + s * 0.3 + bob, s * 0.22, s * 0.42, "#3a2a35", 0.4); ell(x + s * 0.78, y + s * 0.3 + bob, s * 0.22, s * 0.42, "#3a2a35", -0.4);
+  ell(x - s * 0.5, y - s * 1.05, s * 0.22, s * 0.22, "#3a2a35"); ell(x + s * 0.5, y - s * 1.05, s * 0.22, s * 0.22, "#3a2a35");
+  ell(x, y - s * 0.55 + bob, s * 0.62, s * 0.58, "#ffffff");
+  ell(x - s * 0.25, y - s * 0.52 + bob, s * 0.17, s * 0.22, "#3a2a35", 0.4); ell(x + s * 0.25, y - s * 0.52 + bob, s * 0.17, s * 0.22, "#3a2a35", -0.4);
+  ell(x - s * 0.24, y - s * 0.56 + bob, s * 0.06, s * 0.06, "#fff"); ell(x + s * 0.24, y - s * 0.56 + bob, s * 0.06, s * 0.06, "#fff");
+  ell(x, y - s * 0.34 + bob, s * 0.1, s * 0.07, "#3a2a35");
+  ctx.strokeStyle = "#3a2a35"; ctx.lineWidth = s * 0.04; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(x, y - s * 0.3 + bob, s * 0.12, 0.2, 2.9); ctx.stroke();
+  ell(x - s * 0.42, y - s * 0.32 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)"); ell(x + s * 0.42, y - s * 0.32 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)");
+}
+
+// ----- il piccolo viaggiatore (personaggio originale) -----
+function trav(x, y, s, sh) {
+  if (sh !== false) shadow(x, y + s * 1.05, s);
+  const bob = Math.sin(now * 5 + 1) * s * 0.02;
+  for (const dx of [-0.35, 0.35]) {
+    ell(x + dx * s, y + s * 0.95, s * 0.3, s * 0.17, "#f0c096");
+    ctx.strokeStyle = "#7a4a2b"; ctx.lineWidth = s * 0.04; ctx.lineCap = "round";
+    ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(x + dx * s + k * s * 0.1, y + s * 0.82); ctx.lineTo(x + dx * s + k * s * 0.1, y + s * 0.9); } ctx.stroke();
+  }
+  ctx.fillStyle = "#5fb88a"; ctx.beginPath();
+  ctx.moveTo(x - s * 0.35, y - s * 0.05 + bob); ctx.lineTo(x + s * 0.35, y - s * 0.05 + bob);
+  ctx.lineTo(x + s * 0.8, y + s * 0.95); ctx.lineTo(x - s * 0.8, y + s * 0.95); ctx.closePath(); ctx.fill();
+  ell(x, y + s * 0.5 + bob, s * 0.3, s * 0.4, "#ffe0a8");
+  heart(x, y + s * 0.1 + bob, s * 0.14, "#ff7eb6");
+  ell(x - s * 0.62, y + s * 0.55 + bob, s * 0.15, s * 0.32, "#4fa77b", 0.3); ell(x + s * 0.62, y + s * 0.55 + bob, s * 0.15, s * 0.32, "#4fa77b", -0.3);
+  ctx.fillStyle = "#f6d2b0"; ctx.beginPath(); ctx.moveTo(x - s * 0.52, y - s * 0.5); ctx.lineTo(x - s * 0.78, y - s * 0.72); ctx.lineTo(x - s * 0.45, y - s * 0.35); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + s * 0.52, y - s * 0.5); ctx.lineTo(x + s * 0.78, y - s * 0.72); ctx.lineTo(x + s * 0.45, y - s * 0.35); ctx.fill();
+  ell(x, y - s * 0.5 + bob, s * 0.55, s * 0.52, "#f6d2b0");
+  ctx.fillStyle = "#8a5a3c";
+  for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.arc(x + k * s * 0.17, y - s * (0.92 - Math.abs(k) * 0.05) + bob, s * 0.17, 0, 6.283); ctx.fill(); }
+  ell(x - s * 0.2, y - s * 0.5 + bob, s * 0.06, s * 0.07, "#3b1e2f"); ell(x + s * 0.2, y - s * 0.5 + bob, s * 0.06, s * 0.07, "#3b1e2f");
+  ell(x - s * 0.34, y - s * 0.34 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)"); ell(x + s * 0.34, y - s * 0.34 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)");
+  ctx.strokeStyle = "#6b3b3b"; ctx.lineWidth = s * 0.04;
+  ctx.beginPath(); ctx.arc(x, y - s * 0.36 + bob, s * 0.13, 0.2, 2.9); ctx.stroke();
+}
+
+let last = performance.now(), now = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000); last = ts; now += dt;
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+function boot(t, p) {
+  showOv(t, p, "Via!", reset);
+  requestAnimationFrame(ts => { last = ts; requestAnimationFrame(frame); });
+}
+
+const CONFIG = {
+  p1: "Panda", p2: "Viaggiatore",
+  goalSeconds: FAST ? 8 : 55,
+  finalTitle: "Siete arrivati!",
+  finalMsg: "Insieme ce l'avete fatta.\nBuon Natale a tutti e due \u{1FA77}"
+};
+let st = "menu", tm = 0, hearts = 5, gems = 0, obs = [], gms = [], inv = 0, shake = 0, jump = [0, 0];
+let spT = 0.8, gT = 1, bigT = 6, note = "", noteT = 0, flow = 0;
+const laneX = () => [W * 0.27, W * 0.73];
+const charY = () => H * 0.76;
+function reset() {
+  tm = 0; hearts = 5; gems = 0; obs = []; gms = []; inv = 0; shake = 0; jump = [0, 0];
+  spT = 0.8; gT = 1; bigT = 6; note = "Toccate la vostra met\u00E0 per saltare!"; noteT = 4; st = "play";
+}
+hooks.down = s => { if (st === "play" && jump[s] <= 0) { jump[s] = 0.62; tone(s ? 660 : 523, 0.12, 0.09); } };
+function update(dt) {
+  if (st !== "play") return;
+  tm += dt; const prog = Math.min(1, tm / CONFIG.goalSeconds);
+  const vy = H * 0.4 * (1 + prog * 0.5); flow += vy * dt;
+  jump[0] = Math.max(0, jump[0] - dt); jump[1] = Math.max(0, jump[1] - dt);
+  inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt); noteT = Math.max(0, noteT - dt);
+  spT -= dt; if (spT <= 0) { spT = rnd(1.0, 1.7) * (1 - prog * 0.25); obs.push({ lane: Math.random() < 0.5 ? 0 : 1, y: -50 * U, big: false }); }
+  bigT -= dt; if (bigT <= 0) { bigT = rnd(8, 11); obs.push({ lane: 0, y: -60 * U, big: true }); }
+  gT -= dt; if (gT <= 0) { gT = rnd(0.9, 1.5); gms.push({ lane: Math.random() < 0.5 ? 0 : 1, y: -30 * U }); }
+  const cy = charY();
+  for (const o of obs) {
+    o.y += vy * dt;
+    if (!o.hit && Math.abs(o.y - cy) < 30 * U) {
+      const lanes = o.big ? [0, 1] : [o.lane];
+      const air = lanes.every(l => jump[l] > 0.08);
+      if (!air && inv <= 0) {
+        o.hit = true; hearts--; inv = 1.3; shake = 0.3; tone(180, 0.25, 0.12, "triangle");
+        if (o.big) { note = "Il tronco grande va saltato insieme!"; noteT = 2.5; }
+      }
+    }
+  }
+  obs = obs.filter(o => o.y < H + 80 * U);
+  for (const g of gms) {
+    g.y += vy * dt;
+    if (!g.got && Math.abs(g.y - cy) < 34 * U) { g.got = true; gems++; tone(880, 0.1, 0.08); tone(1175, 0.12, 0.06); }
+  }
+  gms = gms.filter(g => g.y < H + 60 * U && !g.got);
+  if (hearts <= 0) { hearts = 5; tm = Math.max(0, tm - 4); note = "Respirate e ripartite insieme!"; noteT = 2.5; obs = []; }
+  if (tm >= CONFIG.goalSeconds) {
+    st = "end"; tone(523, .15); setTimeout(() => tone(784, .2), 120); setTimeout(() => tone(1047, .3), 260);
+    showOv(CONFIG.finalTitle, CONFIG.finalMsg + "\n\nCuori raccolti: " + gems, "Rigioca", reset);
+  }
+}
+function draw() {
+  const prog = Math.min(1, tm / CONFIG.goalSeconds), L = laneX(), cy = charY();
+  ctx.save();
+  if (shake > 0) ctx.translate(rnd(-4, 4), rnd(-4, 4));
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#ffd0e4"); g.addColorStop(0.2, "#c6efd2"); g.addColorStop(1, "#8fd6a8");
+  ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+  ctx.fillStyle = "#f6e3c7"; ctx.fillRect(W * 0.08, 0, W * 0.84, H);
+  ctx.fillStyle = "rgba(190,150,110,.22)"; const sp = 90 * U;
+  for (let y = -sp + (flow % sp); y < H; y += sp) ctx.fillRect(W * 0.08, y, W * 0.84, 10 * U);
+  ctx.strokeStyle = "rgba(255,126,182,.5)"; ctx.lineWidth = 3 * U; ctx.setLineDash([14 * U, 14 * U]); ctx.lineDashOffset = -flow * 0.5;
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
+  for (let k = 0; k < 8; k++) {
+    const y = ((k * H / 7 + flow * 0.9) % (H + 60 * U)) - 30 * U;
+    for (const fx of [W * 0.04, W * 0.96]) { ctx.fillStyle = "#ff8fb8"; ctx.beginPath(); ctx.arc(fx, y, 7 * U, 0, 6.283); ctx.fill(); ctx.fillStyle = "#fff3a8"; ctx.beginPath(); ctx.arc(fx, y, 3 * U, 0, 6.283); ctx.fill(); }
+  }
+  for (const gm of gms) heart(L[gm.lane], gm.y, 13 * U, "#ffc83d");
+  for (const o of obs) {
+    if (o.big) {
+      ctx.fillStyle = "#a0715a"; ctx.beginPath(); ctx.roundRect(W * 0.1, o.y - 20 * U, W * 0.8, 40 * U, 18 * U); ctx.fill();
+      ctx.fillStyle = "#c79274"; ctx.beginPath(); ctx.ellipse(W * 0.1 + 12 * U, o.y, 12 * U, 20 * U, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#8a5f49"; for (let k = 1; k < 5; k++) ctx.fillRect(W * (0.1 + k * 0.16), o.y - 14 * U, 4 * U, 28 * U);
+    } else {
+      ell(L[o.lane], o.y, 34 * U, 24 * U, "#b9a8c4"); ell(L[o.lane] - 8 * U, o.y - 8 * U, 16 * U, 9 * U, "#d4c7de");
+    }
+  }
+  const s = 30 * U, bl = inv > 0 && Math.floor(now * 12) % 2;
+  if (bl) ctx.globalAlpha = 0.4;
+  for (let i = 0; i < 2; i++) {
+    const j = jump[i], off = j > 0 ? Math.sin(Math.PI * (1 - j / 0.62)) * 62 * U : 0;
+    shadow(L[i], cy + s * 1.05, s * (1 - off / (260 * U)));
+    (i ? trav : panda)(L[i], cy - off, s, false);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // HUD
+  const bx = W * 0.1, bw = W * 0.8, by = 28 * U;
+  ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.roundRect(bx, by - 8 * U, bw, 16 * U, 8 * U); ctx.fill();
+  ctx.fillStyle = "#ff7eb6"; ctx.beginPath(); ctx.roundRect(bx, by - 8 * U, Math.max(16 * U, bw * prog), 16 * U, 8 * U); ctx.fill();
+  txt("\u{1F43C}", bx + Math.max(8 * U, bw * prog - 4 * U), by, 22 * U); txt("\u{1F30B}", bx + bw + 4 * U, by, 22 * U);
+  for (let k = 0; k < 5; k++) heart(W * 0.1 + k * 26 * U, by + 40 * U, 9 * U, k < hearts ? "#ff3d86" : "rgba(255,255,255,.7)");
+  txt("\u{1FA77} " + gems, W * 0.9, by + 40 * U, 20 * U, "#7a2a4d", "right");
+  if (noteT > 0) pill(note, W / 2, H * 0.2, 17 * U);
+  txt(CONFIG.p1, L[0], H * 0.93, 15 * U); txt(CONFIG.p2, L[1], H * 0.93, 15 * U);
+}
+boot("Il Viaggio", "Due amici, una strada.\nSinistra: " + CONFIG.p1 + "  \u00B7  Destra: " + CONFIG.p2 + "\nToccate la vostra met\u00E0 per saltare gli ostacoli.\nIl tronco grande va saltato insieme!");
+
+</script>
+</body></html>

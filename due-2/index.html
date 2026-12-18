@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffc2dc">
+<title>La Porta Magica</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#ffe4ef;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,226,239,.78);backdrop-filter:blur(4px);z-index:5}
+  .ov.hidden{display:none}
+  .card{background:#fff;border-radius:26px;padding:26px 24px;max-width:340px;width:84%;text-align:center;box-shadow:0 12px 40px rgba(255,95,162,.3);color:#7a2a4d}
+  .card h1{margin:0 0 8px;font-size:26px;color:#ff5fa2}
+  .card p{margin:0 0 18px;font-size:15px;line-height:1.45;white-space:pre-line}
+  .card button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 30px;background:#ff5fa2;color:#fff;box-shadow:0 6px 16px rgba(255,95,162,.4)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ov" class="ov"><div class="card"><h1 id="ovT"></h1><p id="ovP"></p><button id="ovB">Via</button></div></div>
+<script>
+
+const FAST = /fast/.test(location.search);
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, U = 1, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  U = Math.max(0.6, Math.min(W, H * 0.62) / 400);
+}
+addEventListener("resize", resize); resize();
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+let ac = null;
+function tone(f, d, v, type) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(v || 0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (d || 0.12));
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (d || 0.12));
+  } catch (e) {}
+}
+const hooks = { down() {}, move() {} };
+const ptr = {};
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault(); ptr[e.pointerId] = 1;
+  const s = e.clientX < W / 2 ? 0 : 1; hooks.down(s, e.clientX, e.clientY); hooks.move(s, e.clientX, e.clientY);
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptr[e.pointerId]) return; const s = e.clientX < W / 2 ? 0 : 1; hooks.move(s, e.clientX, e.clientY);
+});
+const upf = e => { delete ptr[e.pointerId]; };
+cv.addEventListener("pointerup", upf); cv.addEventListener("pointercancel", upf);
+const keys = {};
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (!keys[k]) { if (k === "a") hooks.down(0); if (k === "l") hooks.down(1); }
+  keys[k] = 1;
+});
+addEventListener("keyup", e => { delete keys[e.key.toLowerCase()]; });
+
+function showOv(t, p, b, cb) {
+  $("ovT").textContent = t; $("ovP").textContent = p; $("ovB").textContent = b;
+  $("ov").classList.remove("hidden");
+  $("ovB").onclick = () => { $("ov").classList.add("hidden"); cb(); };
+}
+function txt(s, x, y, size, color, align, bold) {
+  ctx.font = (bold === false ? "" : "bold ") + size + "px system-ui,sans-serif";
+  ctx.textAlign = align || "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color || "#7a2a4d"; ctx.fillText(s, x, y);
+}
+function pill(s, x, y, size) {
+  ctx.font = "bold " + size + "px system-ui,sans-serif";
+  const w = ctx.measureText(s).width + 28 * U, h = size + 16 * U;
+  ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  txt(s, x, y, size, "#7a2a4d");
+}
+function heart(x, y, s, c) {
+  ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.6, y - s * 1.1, x, y - s * 0.35);
+  ctx.bezierCurveTo(x + s * 0.6, y - s * 1.1, x + s * 1.5, y - s * 0.2, x, y + s * 0.9);
+  ctx.fill();
+}
+function shadow(x, y, s) {
+  ctx.fillStyle = "rgba(90,30,60,.18)"; ctx.beginPath(); ctx.ellipse(x, y, s * 0.9, s * 0.2, 0, 0, 6.283); ctx.fill();
+}
+function ell(x, y, rx, ry, c, rot) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 6.283); ctx.fill(); }
+
+// ----- il panda -----
+function panda(x, y, s, sh) {
+  if (sh !== false) shadow(x, y + s * 1.05, s);
+  const bob = Math.sin(now * 5) * s * 0.02;
+  ell(x - s * 0.45, y + s * 0.85, s * 0.28, s * 0.22, "#3a2a35"); ell(x + s * 0.45, y + s * 0.85, s * 0.28, s * 0.22, "#3a2a35");
+  ell(x, y + s * 0.4 + bob, s * 0.75, s * 0.7, "#ffffff");
+  ell(x - s * 0.78, y + s * 0.3 + bob, s * 0.22, s * 0.42, "#3a2a35", 0.4); ell(x + s * 0.78, y + s * 0.3 + bob, s * 0.22, s * 0.42, "#3a2a35", -0.4);
+  ell(x - s * 0.5, y - s * 1.05, s * 0.22, s * 0.22, "#3a2a35"); ell(x + s * 0.5, y - s * 1.05, s * 0.22, s * 0.22, "#3a2a35");
+  ell(x, y - s * 0.55 + bob, s * 0.62, s * 0.58, "#ffffff");
+  ell(x - s * 0.25, y - s * 0.52 + bob, s * 0.17, s * 0.22, "#3a2a35", 0.4); ell(x + s * 0.25, y - s * 0.52 + bob, s * 0.17, s * 0.22, "#3a2a35", -0.4);
+  ell(x - s * 0.24, y - s * 0.56 + bob, s * 0.06, s * 0.06, "#fff"); ell(x + s * 0.24, y - s * 0.56 + bob, s * 0.06, s * 0.06, "#fff");
+  ell(x, y - s * 0.34 + bob, s * 0.1, s * 0.07, "#3a2a35");
+  ctx.strokeStyle = "#3a2a35"; ctx.lineWidth = s * 0.04; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(x, y - s * 0.3 + bob, s * 0.12, 0.2, 2.9); ctx.stroke();
+  ell(x - s * 0.42, y - s * 0.32 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)"); ell(x + s * 0.42, y - s * 0.32 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)");
+}
+
+// ----- il piccolo viaggiatore (personaggio originale) -----
+function trav(x, y, s, sh) {
+  if (sh !== false) shadow(x, y + s * 1.05, s);
+  const bob = Math.sin(now * 5 + 1) * s * 0.02;
+  for (const dx of [-0.35, 0.35]) {
+    ell(x + dx * s, y + s * 0.95, s * 0.3, s * 0.17, "#f0c096");
+    ctx.strokeStyle = "#7a4a2b"; ctx.lineWidth = s * 0.04; ctx.lineCap = "round";
+    ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(x + dx * s + k * s * 0.1, y + s * 0.82); ctx.lineTo(x + dx * s + k * s * 0.1, y + s * 0.9); } ctx.stroke();
+  }
+  ctx.fillStyle = "#5fb88a"; ctx.beginPath();
+  ctx.moveTo(x - s * 0.35, y - s * 0.05 + bob); ctx.lineTo(x + s * 0.35, y - s * 0.05 + bob);
+  ctx.lineTo(x + s * 0.8, y + s * 0.95); ctx.lineTo(x - s * 0.8, y + s * 0.95); ctx.closePath(); ctx.fill();
+  ell(x, y + s * 0.5 + bob, s * 0.3, s * 0.4, "#ffe0a8");
+  heart(x, y + s * 0.1 + bob, s * 0.14, "#ff7eb6");
+  ell(x - s * 0.62, y + s * 0.55 + bob, s * 0.15, s * 0.32, "#4fa77b", 0.3); ell(x + s * 0.62, y + s * 0.55 + bob, s * 0.15, s * 0.32, "#4fa77b", -0.3);
+  ctx.fillStyle = "#f6d2b0"; ctx.beginPath(); ctx.moveTo(x - s * 0.52, y - s * 0.5); ctx.lineTo(x - s * 0.78, y - s * 0.72); ctx.lineTo(x - s * 0.45, y - s * 0.35); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + s * 0.52, y - s * 0.5); ctx.lineTo(x + s * 0.78, y - s * 0.72); ctx.lineTo(x + s * 0.45, y - s * 0.35); ctx.fill();
+  ell(x, y - s * 0.5 + bob, s * 0.55, s * 0.52, "#f6d2b0");
+  ctx.fillStyle = "#8a5a3c";
+  for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.arc(x + k * s * 0.17, y - s * (0.92 - Math.abs(k) * 0.05) + bob, s * 0.17, 0, 6.283); ctx.fill(); }
+  ell(x - s * 0.2, y - s * 0.5 + bob, s * 0.06, s * 0.07, "#3b1e2f"); ell(x + s * 0.2, y - s * 0.5 + bob, s * 0.06, s * 0.07, "#3b1e2f");
+  ell(x - s * 0.34, y - s * 0.34 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)"); ell(x + s * 0.34, y - s * 0.34 + bob, s * 0.1, s * 0.06, "rgba(255,126,182,.55)");
+  ctx.strokeStyle = "#6b3b3b"; ctx.lineWidth = s * 0.04;
+  ctx.beginPath(); ctx.arc(x, y - s * 0.36 + bob, s * 0.13, 0.2, 2.9); ctx.stroke();
+}
+
+let last = performance.now(), now = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000); last = ts; now += dt;
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+function boot(t, p) {
+  showOv(t, p, "Via!", reset);
+  requestAnimationFrame(ts => { last = ts; requestAnimationFrame(frame); });
+}
+
+const CONFIG = {
+  p1: "Panda", p2: "Viaggiatore",
+  needed: FAST ? 3 : 10,
+  finalTitle: "La porta \u00E8 aperta!",
+  finalMsg: "Eravate perfettamente sincronizzati.\nBuon Natale a tutti e due \u{1FA77}"
+};
+let st = "menu", prog = 0, rt = 0, dur = 2, tp = [null, null], res = [null, null], round = 0;
+let fb = "", fbT = 0, pause = 0, tick = false, glow = 0;
+const Rr = () => 46 * U, tcx = () => [W * 0.25, W * 0.75], tcy = () => H * 0.58;
+function reset() { prog = 0; round = 0; newRound(); st = "play"; }
+function newRound() { rt = 0; round++; dur = Math.max(1.15, 2.0 - round * 0.07); tp = [null, null]; res = [null, null]; tick = false; pause = 0; }
+hooks.down = s => {
+  if (st !== "play" || pause > 0 || tp[s] !== null) return;
+  tp[s] = rt; const d = rt - dur; res[s] = Math.abs(d) < 0.13 ? 2 : Math.abs(d) < 0.3 ? 1 : 0;
+  tone(s ? 660 : 523, 0.1, 0.09);
+};
+function update(dt) {
+  if (st !== "play") return;
+  fbT = Math.max(0, fbT - dt); glow = Math.max(0, glow - dt);
+  if (pause > 0) {
+    pause -= dt;
+    if (pause <= 0) {
+      if (prog >= CONFIG.needed) {
+        st = "end"; tone(523, .15); setTimeout(() => tone(784, .2), 120); setTimeout(() => tone(1047, .3), 260);
+        showOv(CONFIG.finalTitle, CONFIG.finalMsg, "Rigioca", reset);
+      } else newRound();
+    }
+    return;
+  }
+  rt += dt;
+  if (!tick && rt >= dur) { tick = true; tone(1047, 0.05, 0.04); }
+  for (let s = 0; s < 2; s++) if (tp[s] === null && rt > dur + 0.35) { tp[s] = rt; res[s] = 0; }
+  if (tp[0] !== null && tp[1] !== null) {
+    const sum = res[0] + res[1]; let add = sum * 0.25;
+    const sync = res[0] > 0 && res[1] > 0 && Math.abs(tp[0] - tp[1]) < 0.14; if (sync) add += 0.25;
+    prog = Math.min(CONFIG.needed, prog + add);
+    fb = sync && sum >= 3 ? "Insieme perfetti!" : sum >= 3 ? "Bravissimi!" : sum >= 2 ? "Bene!" : sum >= 1 ? "Quasi!" : "Riprovate!";
+    fbT = 1; glow = 0.8; pause = 0.9;
+    if (sum >= 3) { tone(784, 0.15, 0.1); setTimeout(() => tone(1047, 0.2, 0.1), 120); }
+  }
+}
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#ffd0e4"); g.addColorStop(1, "#fff1f7"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const open = Math.min(1, prog / CONFIG.needed);
+  // porta magica
+  const gx = W * 0.2, gw = W * 0.6, gy = H * 0.06, gh = H * 0.27;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 30 * U); ctx.clip();
+  const gg = ctx.createRadialGradient(W / 2, gy + gh / 2, 10, W / 2, gy + gh / 2, gw * 0.6);
+  gg.addColorStop(0, "rgba(255,240,170," + (0.5 + 0.5 * open + glow * 0.3) + ")"); gg.addColorStop(1, "rgba(255,200,230,.9)");
+  ctx.fillStyle = gg; ctx.fillRect(gx, gy, gw, gh);
+  for (let k = 0; k < 14; k++) { const a = k * 0.9 + now * 0.5; heart(W / 2 + Math.cos(a) * gw * 0.3 * open, gy + gh / 2 + Math.sin(a * 1.3) * gh * 0.3 * open, 6 * U, "rgba(255,95,162," + (0.25 + 0.5 * open) + ")"); }
+  const pw = gw / 2, sh = open * pw * 0.96;
+  ctx.fillStyle = "#a0715a"; ctx.fillRect(gx - sh, gy, pw, gh); ctx.fillRect(gx + pw + sh, gy, pw, gh);
+  ctx.fillStyle = "#8a5f49"; for (let k = 1; k < 5; k++) { ctx.fillRect(gx - sh + k * pw / 5, gy, 3 * U, gh); ctx.fillRect(gx + pw + sh + k * pw / 5, gy, 3 * U, gh); }
+  heart(gx - sh + pw - 22 * U, gy + gh / 2, 10 * U, "#ffc83d"); heart(gx + pw + sh + 22 * U, gy + gh / 2, 10 * U, "#ffc83d");
+  ctx.restore();
+  ctx.strokeStyle = "#ff7eb6"; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 30 * U); ctx.stroke();
+  for (let k = 0; k < CONFIG.needed; k++) { ctx.fillStyle = k + 0.99 < prog ? "#ff5fa2" : "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(W / 2 + (k - (CONFIG.needed - 1) / 2) * 20 * U, gy + gh + 22 * U, 6 * U, 0, 6.283); ctx.fill(); }
+  // bersagli
+  const cx = tcx(), cy = tcy(), R = Rr(), cols = ["#ff5fa2", "#3fb58a"];
+  for (let s = 0; s < 2; s++) {
+    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(cx[s], cy, R, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = "rgba(122,42,77,.35)"; ctx.lineWidth = 4 * U; ctx.stroke();
+    if (tp[s] === null) {
+      const k = 1 + 1.6 * Math.max(0, 1 - rt / dur);
+      ctx.strokeStyle = cols[s]; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.arc(cx[s], cy, R * k, 0, 6.283); ctx.stroke();
+    } else {
+      const r = res[s]; ctx.fillStyle = r === 2 ? "#ffc83d" : r === 1 ? "#9be3a8" : "#d9b5c4";
+      ctx.beginPath(); ctx.arc(cx[s], cy, R * 0.8, 0, 6.283); ctx.fill();
+      txt(r === 2 ? "Perfetto" : r === 1 ? "Bene" : "Mancato", cx[s], cy, 15 * U);
+    }
+    (s ? trav : panda)(cx[s], H * 0.84, 32 * U);
+    txt(s ? CONFIG.p2 : CONFIG.p1, cx[s], H * 0.96, 15 * U);
+  }
+  if (fbT > 0) pill(fb, W / 2, H * 0.43, 24 * U);
+  else if (round <= 1 && st === "play") pill("Toccate quando l'anello si chiude", W / 2, H * 0.43, 16 * U);
+}
+boot("La Porta Magica", "Una porta chiusa, due amici.\nSinistra: " + CONFIG.p1 + "  \u00B7  Destra: " + CONFIG.p2 + "\nToccate la vostra met\u00E0 quando l'anello si chiude.\nPi\u00F9 siete sincronizzati, pi\u00F9 la porta si apre!");
+
+</script>
+</body></html>
