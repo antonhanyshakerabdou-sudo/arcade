@@ -1,29 +1,29 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#ffc2dc">
+<meta name="theme-color" content="#cfe0c8">
 <title>Il cifrario</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:linear-gradient(#ffd0e4,#fff1f7 60%,#ffe4ef);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#7a2a4d;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:linear-gradient(#dfeadb,#f7f3e6 60%,#eef3e4);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2f3b2c;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;padding:18px 16px 40px;display:flex;justify-content:center}
 #app{width:100%;max-width:440px}
-h1{margin:6px 0 4px;font-size:26px;color:#ff5fa2;text-align:center}
-h2{margin:0 0 8px;font-size:20px;color:#ff5fa2}
+h1{margin:6px 0 4px;font-size:26px;color:#3f7d54;text-align:center}
+h2{margin:0 0 8px;font-size:20px;color:#3f7d54}
 p{line-height:1.5;font-size:16px;margin:0 0 14px;white-space:pre-line}
-.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(255,95,162,.25);margin:14px 0}
+.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(63,125,84,.25);margin:14px 0}
 .q{font-size:22px;line-height:1.35;font-weight:700;text-align:center;margin:10px 0 18px}
 .sub{font-size:13px;text-align:center;opacity:.7;margin:0 0 6px}
-button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#ff5fa2;color:#fff;box-shadow:0 6px 16px rgba(255,95,162,.4);margin:6px 4px}
-button.alt{background:#fff;color:#ff5fa2;border:2px solid #ff9cc4;box-shadow:none}
-button.opt{display:block;width:100%;margin:8px 0;background:#fff;color:#7a2a4d;border:2px solid #ffc2dc;box-shadow:none;text-align:left;border-radius:16px;font-weight:600}
-button.opt.sel{background:#ffe4ef;border-color:#ff5fa2}
+button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#3f7d54;color:#fff;box-shadow:0 6px 16px rgba(63,125,84,.4);margin:6px 4px}
+button.alt{background:#fff;color:#3f7d54;border:2px solid #9cc2a5;box-shadow:none}
+button.opt{display:block;width:100%;margin:8px 0;background:#fff;color:#2f3b2c;border:2px solid #cfe0c8;box-shadow:none;text-align:left;border-radius:16px;font-weight:600}
+button.opt.sel{background:#e8f1e2;border-color:#3f7d54}
 button.opt.ok{background:#d9f7e4;border-color:#3fb58a}
 button.opt.no{background:#ffe0e0;border-color:#e57373}
 .center{text-align:center}
 .bar{height:10px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0 4px}
-.bar>i{display:block;height:100%;background:#ff7eb6;border-radius:6px;transition:width .4s}
-textarea,input[type=text]{width:100%;font:inherit;font-size:16px;border:2px solid #ffc2dc;border-radius:14px;padding:12px;color:#7a2a4d;background:#fff;outline:none}
+.bar>i{display:block;height:100%;background:#c9962b;border-radius:6px;transition:width .4s}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;border:2px solid #cfe0c8;border-radius:14px;padding:12px;color:#2f3b2c;background:#fff;outline:none}
 textarea{min-height:76px;resize:none}
 .fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
@@ -42,7 +42,7 @@ const save=(k,v)=>{try{localStorage.setItem(GAME_ID+k,JSON.stringify(v))}catch(e
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function rain(n){for(let i=0;i<(n||30);i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1FA77}","\u2728","\u{1F496}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
+function rain(n){for(let i=0;i<(n||30);i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1F49A}","\u2728","\u{1F496}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
 let ac=null;function tone(f,d,v,t){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;const T=ac.currentTime+(t||0);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(v||.07,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+(d||.2));o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+(d||.2)+.02)}catch(e){}}
 const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,.07,i*.12));
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
@@ -58,7 +58,7 @@ const CFG = {
     ["dono", "Si scarta sotto l'albero, e il più bello è quello che viene dal cuore.", "Un altro modo per dire regalo."],
     ["amore", "Quello che c'è tra voi due: non si compra e non finisce se lo dividete.", "Si scrive anche con un cuore."],
   ],
-  finale: "Ce l'avete fatta! \u{1FA77}\nVi voglio bene, anche se oggi sono lontano.\nIl regalo più bello è avere qualcuno con cui risolvere gli indovinelli.\nBuon Natale a tutti e due.",
+  finale: "Ce l'avete fatta! \u{1F49A}\nVi voglio bene, anche se oggi sono lontano.\nIl regalo più bello è avere qualcuno con cui risolvere gli indovinelli.\nBuon Natale a tutti e due.",
   suggerimentoChiave: "Vi aiuto: è il nome di un animale che a uno di voi piace tanto.",
 };
 // la parola finale è formata dalle iniziali delle risposte
@@ -66,7 +66,7 @@ const KEY = CFG.R.map(r => r[0][0].toUpperCase()).join("");
 let solved = load("s", []), tries = {};
 function home() {
   const done = solved.length;
-  const letters = CFG.R.map((r, i) => solved.includes(i) ? `<b style="font-size:28px;color:#ff5fa2">${r[0][0].toUpperCase()}</b>` : `<span style="font-size:28px;opacity:.3">_</span>`).join(" ");
+  const letters = CFG.R.map((r, i) => solved.includes(i) ? `<b style="font-size:28px;color:#3f7d54">${r[0][0].toUpperCase()}</b>` : `<span style="font-size:28px;opacity:.3">_</span>`).join(" ");
   const list = CFG.R.map((r, i) => `<button class="opt ${solved.includes(i) ? "ok" : ""}" data-i="${i}">${solved.includes(i) ? "\u2705" : "\u{1F512}"} Indovinello ${i + 1}</button>`).join("");
   app.innerHTML = `<h1>${esc(CFG.titolo)}</h1><div class="card"><p>${esc(CFG.intro)}</p><div class="center" style="letter-spacing:6px">${letters}</div></div>${list}${done === CFG.R.length ? '<div class="center"><button id="fin">Aprite il messaggio</button></div>' : ""}`;
   document.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => riddle(+b.dataset.i));
