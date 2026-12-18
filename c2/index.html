@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffc2dc">
+<title>Quanto mi conosci?</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:linear-gradient(#ffd0e4,#fff1f7 60%,#ffe4ef);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#7a2a4d;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;padding:18px 16px 40px;display:flex;justify-content:center}
+#app{width:100%;max-width:440px}
+h1{margin:6px 0 4px;font-size:26px;color:#ff5fa2;text-align:center}
+h2{margin:0 0 8px;font-size:20px;color:#ff5fa2}
+p{line-height:1.5;font-size:16px;margin:0 0 14px;white-space:pre-line}
+.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(255,95,162,.25);margin:14px 0}
+.q{font-size:22px;line-height:1.35;font-weight:700;text-align:center;margin:10px 0 18px}
+.sub{font-size:13px;text-align:center;opacity:.7;margin:0 0 6px}
+button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#ff5fa2;color:#fff;box-shadow:0 6px 16px rgba(255,95,162,.4);margin:6px 4px}
+button.alt{background:#fff;color:#ff5fa2;border:2px solid #ff9cc4;box-shadow:none}
+button.opt{display:block;width:100%;margin:8px 0;background:#fff;color:#7a2a4d;border:2px solid #ffc2dc;box-shadow:none;text-align:left;border-radius:16px;font-weight:600}
+button.opt.sel{background:#ffe4ef;border-color:#ff5fa2}
+button.opt.ok{background:#d9f7e4;border-color:#3fb58a}
+button.opt.no{background:#ffe0e0;border-color:#e57373}
+.center{text-align:center}
+.bar{height:10px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.bar>i{display:block;height:100%;background:#ff7eb6;border-radius:6px;transition:width .4s}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;border:2px solid #ffc2dc;border-radius:14px;padding:12px;color:#7a2a4d;background:#fff;outline:none}
+textarea{min-height:76px;resize:none}
+.fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
+.hidden{display:none}
+.small{font-size:13px;opacity:.7}
+</style></head><body><div id="app"></div>
+<script>
+const GAME_ID="c2";
+const Q=new URLSearchParams(location.search);
+const N=[(Q.get("a")||"Panda").slice(0,14),(Q.get("b")||"Viaggiatore").slice(0,14)];
+const EXTRA=(Q.get("m")||"").slice(0,200);
+const TEST=/test/.test(location.search);
+const $=id=>document.getElementById(id), app=$("app");
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(GAME_ID+k));return v===null?d:v}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(GAME_ID+k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rain(n){for(let i=0;i<(n||30);i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1FA77}","\u2728","\u{1F496}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
+let ac=null;function tone(f,d,v,t){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;const T=ac.currentTime+(t||0);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(v||.07,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+(d||.2));o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+(d||.2)+.02)}catch(e){}}
+const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,.07,i*.12));
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// ====== PERSONALIZZA QUI ======
+const CFG = { titolo: "Quanto mi conosci?", finale: "Più che il punteggio conta quello che avete scoperto.\nBuon Natale a tutti e due \u{1FA77}" };
+// domande: testo, opzioni. Le prime sono generiche, aggiungete le vostre (con le frasi vostre) in fondo.
+const QS = [
+  ["Colazione ideale?", ["Dolce", "Salata", "Solo caffè", "Salto la colazione"]],
+  ["Vacanza perfetta?", ["Mare", "Montagna", "Città d'arte", "Casa e divano"]],
+  ["Serata ideale?", ["Film", "Cena fuori", "Passeggiata", "Giochi da tavolo"]],
+  ["Che cosa ti stressa di più?", ["Il ritardo", "Il disordine", "Il rumore", "Le persone che non ascoltano"]],
+  ["Come ti consola di più l'altro?", ["Un abbraccio", "Le parole giuste", "Una risata", "Lasciarmi spazio"]],
+  ["Superpotere preferito?", ["Volare", "Teletrasporto", "Fermare il tempo", "Leggere nel pensiero"]],
+  ["Regalo più bello?", ["Qualcosa di fatto a mano", "Un'esperienza", "Un oggetto utile", "Una lettera"]],
+  ["Animale che ti rappresenta?", ["Panda", "Gatto", "Volpe", "Delfino"]],
+  ["Quando dici \"Povera Panda\"?", ["Quando è stanca", "Quando ha fame", "Quando esagera", "Sempre, per amore"]],
+  ["Che cosa porteresti su un'isola deserta?", ["Un libro", "Il telefono", "L'altro", "Il cibo"]],
+];
+let st = { phase: "intro", who: 0, i: 0, ans: [[], []], guess: [[], []], score: [0, 0] };
+// who = chi risponde su se stesso; l'altro indovina
+function intro() {
+  app.innerHTML = `<h1>${esc(CFG.titolo)}</h1><div class="card"><p>Prima ${esc(N[0])} risponde alle domande su di sé, senza far vedere.\nPoi ${esc(N[1])} prova a indovinare. Poi a ruoli invertiti.\nSi passa il telefono: niente sbirciate!</p><div class="center"><button id="go">Iniziamo</button></div></div>`;
+  $("go").onclick = () => { st.who = 0; st.i = 0; answer(); };
+}
+function opts(sel, cb, correct) {
+  return QS[st.i][1].map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join("");
+}
+function answer() {
+  const w = st.who; if (st.i >= QS.length) return handover();
+  app.innerHTML = `<h1>${esc(N[w])}: tocca a te</h1><div class="bar"><i style="width:${st.i / QS.length * 100}%"></i></div><p class="sub">Rispondi su di te \u00B7 ${st.i + 1} di ${QS.length}</p><div class="card"><div class="q">${esc(QS[st.i][0])}</div>${opts()}</div>`;
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => { st.ans[w][st.i] = +b.dataset.k; tone(600, .1); st.i++; answer(); });
+}
+function handover() {
+  const g = 1 - st.who;
+  app.innerHTML = `<h1>Passa il telefono</h1><div class="card center"><p>Ora tocca a <b>${esc(N[g])}</b>.\nIndovina che cosa ha risposto ${esc(N[st.who])}.</p><button id="go">Sono ${esc(N[g])}, pronto</button></div>`;
+  $("go").onclick = () => { st.i = 0; guess(); };
+}
+function guess() {
+  const w = st.who, g = 1 - w; if (st.i >= QS.length) return result();
+  app.innerHTML = `<h1>${esc(N[g])}: indovina</h1><div class="bar"><i style="width:${st.i / QS.length * 100}%"></i></div><p class="sub">Che cosa ha risposto ${esc(N[w])}? \u00B7 ${st.i + 1} di ${QS.length}</p><div class="card"><div class="q">${esc(QS[st.i][0])}</div>${opts()}</div><div id="fb" class="center"></div>`;
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const k = +b.dataset.k, right = st.ans[w][st.i];
+    document.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === right) x.classList.add("ok"); else if (x === b) x.classList.add("no"); });
+    if (k === right) { st.score[g]++; tone(880, .15); vib(10); } else tone(220, .2);
+    $("fb").innerHTML = `<button id="nx">Avanti</button>`; $("nx").onclick = () => { st.i++; guess(); };
+  });
+}
+function result() {
+  const w = st.who, g = 1 - w;
+  if (w === 0) { st.who = 1; app.innerHTML = `<div class="card center"><h2>Primo round finito</h2><p>${esc(N[g])} ha indovinato ${st.score[g]} su ${QS.length}.\nOra si invertono i ruoli: ${esc(N[1])} risponde su di sé.</p><button id="go">Avanti</button></div>`; $("go").onclick = () => { st.i = 0; answer(); }; return; }
+  chime(); rain(30);
+  const a = st.score[0], b = st.score[1], tot = a + b, max = QS.length * 2;
+  const msg = tot >= max * 0.8 ? "Vi leggete nel pensiero!" : tot >= max * 0.55 ? "Vi conoscete bene, e c'è ancora da scoprire." : "Avete tante cose nuove da raccontarvi: che bello!";
+  app.innerHTML = `<h1>Risultato</h1><div class="card center"><p>${esc(N[0])} ha indovinato <b>${a}</b>\n${esc(N[1])} ha indovinato <b>${b}</b>\n\nInsieme: ${tot} su ${max}</p><h2>${msg}</h2><p>${esc(CFG.finale)}</p>${EXTRA ? `<p><b>${esc(EXTRA)}</b></p>` : ""}<button id="rs">Rigioca</button></div>`;
+  $("rs").onclick = () => { st = { phase: "intro", who: 0, i: 0, ans: [[], []], guess: [[], []], score: [0, 0] }; intro(); };
+}
+intro();
+
+</script></body></html>

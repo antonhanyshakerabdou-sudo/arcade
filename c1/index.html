@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffc2dc">
+<title>Le domande del cuore</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:linear-gradient(#ffd0e4,#fff1f7 60%,#ffe4ef);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#7a2a4d;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;padding:18px 16px 40px;display:flex;justify-content:center}
+#app{width:100%;max-width:440px}
+h1{margin:6px 0 4px;font-size:26px;color:#ff5fa2;text-align:center}
+h2{margin:0 0 8px;font-size:20px;color:#ff5fa2}
+p{line-height:1.5;font-size:16px;margin:0 0 14px;white-space:pre-line}
+.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(255,95,162,.25);margin:14px 0}
+.q{font-size:22px;line-height:1.35;font-weight:700;text-align:center;margin:10px 0 18px}
+.sub{font-size:13px;text-align:center;opacity:.7;margin:0 0 6px}
+button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#ff5fa2;color:#fff;box-shadow:0 6px 16px rgba(255,95,162,.4);margin:6px 4px}
+button.alt{background:#fff;color:#ff5fa2;border:2px solid #ff9cc4;box-shadow:none}
+button.opt{display:block;width:100%;margin:8px 0;background:#fff;color:#7a2a4d;border:2px solid #ffc2dc;box-shadow:none;text-align:left;border-radius:16px;font-weight:600}
+button.opt.sel{background:#ffe4ef;border-color:#ff5fa2}
+button.opt.ok{background:#d9f7e4;border-color:#3fb58a}
+button.opt.no{background:#ffe0e0;border-color:#e57373}
+.center{text-align:center}
+.bar{height:10px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.bar>i{display:block;height:100%;background:#ff7eb6;border-radius:6px;transition:width .4s}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;border:2px solid #ffc2dc;border-radius:14px;padding:12px;color:#7a2a4d;background:#fff;outline:none}
+textarea{min-height:76px;resize:none}
+.fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
+.hidden{display:none}
+.small{font-size:13px;opacity:.7}
+</style></head><body><div id="app"></div>
+<script>
+const GAME_ID="c1";
+const Q=new URLSearchParams(location.search);
+const N=[(Q.get("a")||"Panda").slice(0,14),(Q.get("b")||"Viaggiatore").slice(0,14)];
+const EXTRA=(Q.get("m")||"").slice(0,200);
+const TEST=/test/.test(location.search);
+const $=id=>document.getElementById(id), app=$("app");
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(GAME_ID+k));return v===null?d:v}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(GAME_ID+k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rain(n){for(let i=0;i<(n||30);i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1FA77}","\u2728","\u{1F496}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
+let ac=null;function tone(f,d,v,t){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;const T=ac.currentTime+(t||0);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(v||.07,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+(d||.2));o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+(d||.2)+.02)}catch(e){}}
+const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,.07,i*.12));
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// ====== PERSONALIZZA QUI ======
+const CFG = {
+  titolo: "Le domande del cuore",
+  intro: "Un telefono, due persone, una domanda alla volta.\nRispondete a voce, guardandovi, poi passatevi il telefono.\nNon c'è fretta: si può fare anche in più sere.",
+  // domande vostre (inserite in mezzo alle altre)
+  vostre: ["Che cosa significa per noi \"Povera Panda\"?", "Qual è stata la prima cosa che hai pensato di me?"],
+  finale: "Una persona che ti conosce così bene vale più di mille regali.\nBuon Natale a tutti e due, da lontano ma con il cuore vicino.",
+};
+const SETS = [
+  { t: "Per cominciare", q: [
+    "Qual è il ricordo più bello che hai di noi due?",
+    "Se potessi cenare con chiunque, vivo o no, chi sceglieresti?",
+    "Che giornata perfetta sarebbe per te, dall'alba a mezzanotte?",
+    "Qual è una piccola cosa che ti fa sempre sorridere?",
+    "Per cosa ti senti più grata o grato oggi?",
+    "Quale canzone o film ti fa pensare a noi?",
+    "Qual è un posto dove vorresti portarmi?"] },
+  { t: "Un po' più a fondo", q: [
+    "Che cosa ammiri di più nell'altro?",
+    "Quando ti sei sentita o sentito più orgoglioso di te?",
+    "Che cosa hai imparato da me senza che io me ne accorgessi?",
+    "Qual è un sogno che non hai ancora raccontato a nessuno?",
+    "Che cosa ti fa sentire al sicuro?",
+    "Come immagini la nostra vita tra cinque anni?",
+    "Quale difetto tuo mi hai perdonato più facilmente?"] },
+  { t: "Il cuore", q: [
+    "Che cosa non ti ho ancora detto abbastanza?",
+    "Qual è la cosa che ti fa più paura di perdere?",
+    "Che promessa piccola ma vera vuoi farmi per il nuovo anno?",
+    "In che momento hai capito di volermi bene davvero?",
+    "Di che cosa vorresti ricordarti tra vent'anni di noi?",
+    "Che cosa posso fare io per rendere i tuoi giorni più leggeri?"] },
+];
+// mescola le vostre domande dentro i tre blocchi
+const all = [];
+SETS.forEach((s, i) => { all.push({ set: s.t, q: s.q.slice(), si: i }); });
+CFG.vostre.forEach((q, k) => all[k % 3].q.splice(2 + k, 0, "\u2605 " + q));
+const flat = []; all.forEach(s => s.q.forEach(q => flat.push({ set: s.set, q })));
+let idx = load("idx", 0), diary = load("diary", {}), turn = load("turn", 0);
+function start() {
+  app.innerHTML = `<h1>${esc(CFG.titolo)}</h1><div class="card"><p>${esc(CFG.intro)}</p><div class="center"><button id="go">${idx > 0 ? "Continua" : "Iniziamo"}</button>${idx > 0 ? '<button class="alt" id="rs">Ricomincia</button>' : ""}</div></div><p class="small center">Le risposte scritte restano solo sul vostro telefono.</p>`;
+  $("go").onclick = show; if ($("rs")) $("rs").onclick = () => { idx = 0; diary = {}; turn = 0; save("idx", 0); save("diary", {}); save("turn", 0); show(); };
+}
+function show() {
+  if (idx >= flat.length) return end();
+  const it = flat[idx], who = N[turn % 2], prev = idx > 0 && flat[idx - 1].set !== it.set;
+  app.innerHTML = `<h1>${esc(it.set)}</h1><div class="bar"><i style="width:${idx / flat.length * 100}%"></i></div><p class="sub">${idx + 1} di ${flat.length}</p>
+  <div class="card"><p class="sub">Risponde prima: <b>${esc(who)}</b></p><div class="q">${esc(it.q)}</div>
+  <textarea id="nt" placeholder="Se volete, scrivete qui una parola da ricordare..."></textarea>
+  <div class="center" style="margin-top:12px"><button id="nx">Avanti</button></div></div>`;
+  $("nt").value = diary[idx] || "";
+  $("nx").onclick = () => { const v = $("nt").value.trim(); if (v) diary[idx] = v; save("diary", diary); idx++; turn++; save("idx", idx); save("turn", turn); tone(660, .12); show(); };
+}
+function end() {
+  chime(); rain(36); vib([30, 40, 60]);
+  const notes = Object.keys(diary).map(k => `<p><b>${esc(flat[k].q)}</b><br>${esc(diary[k])}</p>`).join("");
+  app.innerHTML = `<h1>Le avete fatte tutte \u{1FA77}</h1><div class="card"><p>${esc(CFG.finale)}</p>${EXTRA ? `<p><b>${esc(EXTRA)}</b></p>` : ""}<p class="center">Ultimo gesto: guardatevi negli occhi per un minuto, senza parlare.</p></div>
+  ${notes ? `<div class="card"><h2>Il vostro diario</h2>${notes}</div>` : ""}<div class="center"><button class="alt" id="rs">Ricominciare</button></div>`;
+  $("rs").onclick = () => { idx = 0; diary = {}; turn = 0; save("idx", 0); save("diary", {}); save("turn", 0); start(); };
+}
+start();
+
+</script></body></html>
