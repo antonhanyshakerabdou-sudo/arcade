@@ -1,6 +1,6 @@
 // Service worker: salva il gioco sul telefono così funziona anche senza internet.
 // Se modifichi i file, cambia il numero di versione qui sotto.
-const CACHE = "volo-per-te-v4";
+const CACHE = "volo-per-te-v5";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", e => {
