@@ -151,7 +151,17 @@
 </div>
 <div id="tip" class="hidden">Tieni premuto per salire, rilascia per scendere</div>
 
-<div id="intro" class="overlay">
+<div id="hello" class="overlay">
+  <div class="card">
+    <h1>Ciao <span id="hName"></span> &#129655;</h1>
+    <p>Questo &egrave; un regalo di Natale<br>dal tuo Babbo Natale segreto.</p>
+    <p>Tu che ogni giorno corri ad aiutare gli altri,<br>oggi parti tu, senza fretta.</p>
+    <p class="sign">Buon viaggio e Buon Natale! &#9992;&#65039;</p>
+    <button id="helloBtn">Apri il biglietto</button>
+  </div>
+</div>
+
+<div id="intro" class="overlay hidden">
   <div class="pass">
     <div class="pass-head"><span>BOARDING PASS</span><span>&#9992;</span></div>
     <div class="pass-body">
@@ -1174,6 +1184,8 @@
   window.addEventListener("resize", resize);
   window.addEventListener("contextmenu", e => e.preventDefault());
 
+  $("hName").textContent = CONFIG.name;
+  $("helloBtn").addEventListener("click", () => { chime([523, 659], 0.1, 0.1); $("hello").classList.add("hidden"); $("intro").classList.remove("hidden"); });
   $("startBtn").addEventListener("click", () => { chime([659, 784], 0.1, 0.1); openMenu(); });
   $("againBtn").addEventListener("click", () => {
     if (pendingFinal) { pendingFinal = false; openFinal(); } else startFlight(D);
