@@ -1,51 +1,74 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#cfe0c8">
-<title>Buon Natale</title>
+<title>Buon Natale, Clara</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:linear-gradient(#dfeadb,#f7f3e6 60%,#eef3e4);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2f3b2c;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;padding:18px 16px 40px;display:flex;justify-content:center}
 #app{width:100%;max-width:440px}
-h1{margin:6px 0 4px;font-size:26px;color:#3f7d54;text-align:center}
-h2{margin:0 0 8px;font-size:20px;color:#3f7d54}
-p{line-height:1.5;font-size:16px;margin:0 0 14px;white-space:pre-line}
-.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(63,125,84,.25);margin:14px 0}
-.q{font-size:22px;line-height:1.35;font-weight:700;text-align:center;margin:10px 0 18px}
-.sub{font-size:13px;text-align:center;opacity:.7;margin:0 0 6px}
+h1{margin:10px 0 4px;font-size:28px;color:#3f7d54;text-align:center}
+p{line-height:1.55;font-size:17px;margin:0 0 14px}
+.card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 10px 32px rgba(63,125,84,.25);margin:14px 0;text-align:center}
+.big{font-size:44px;margin:0 0 6px}
+.say{font-size:21px;line-height:1.4;font-weight:700;color:#2f3b2c;margin:10px 0 14px}
+.sub{font-size:13px;opacity:.7;margin:0}
 button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#3f7d54;color:#fff;box-shadow:0 6px 16px rgba(63,125,84,.4);margin:6px 4px}
 button.alt{background:#fff;color:#3f7d54;border:2px solid #9cc2a5;box-shadow:none}
-button.opt{display:block;width:100%;margin:8px 0;background:#fff;color:#2f3b2c;border:2px solid #cfe0c8;box-shadow:none;text-align:left;border-radius:16px;font-weight:600}
-button.opt.sel{background:#e8f1e2;border-color:#3f7d54}
-button.opt.ok{background:#d9f7e4;border-color:#3fb58a}
-button.opt.no{background:#ffe0e0;border-color:#e57373}
-.center{text-align:center}
-.bar{height:10px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0 4px}
-.bar>i{display:block;height:100%;background:#c9962b;border-radius:6px;transition:width .4s}
-textarea,input[type=text]{width:100%;font:inherit;font-size:16px;border:2px solid #cfe0c8;border-radius:14px;padding:12px;color:#2f3b2c;background:#fff;outline:none}
-textarea{min-height:76px;resize:none}
+textarea{width:100%;font:inherit;font-size:16px;min-height:90px;border:2px solid #cfe0c8;border-radius:14px;padding:12px;color:#2f3b2c;background:#fff;outline:none;resize:none}
+.sign{color:#c9962b;font-weight:700}
+.hidden{display:none}
 .fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
-.hidden{display:none}
-.small{font-size:13px;opacity:.7}
-</style></head><body><div id="app"></div>
+</style></head><body><div id="app">
+<div id="hello" class="card">
+  <p class="big">&#127873;</p>
+  <h1>Ciao Clara</h1>
+  <p>Buon Natale!<br>Un piccolo pensiero per te,<br>anche da lontano. &#128154;</p>
+  <p class="sign">Tony</p>
+  <button id="open">Apri</button>
+</div>
+<div id="main" class="hidden">
+  <div class="card">
+    <p class="sub">Il pensiero di oggi</p>
+    <p class="say" id="say"></p>
+    <p class="sub">Torna domani: ce n'&egrave; uno nuovo ogni giorno &#128060;</p>
+  </div>
+  <div class="card">
+    <p class="sub">Un augurio per il nuovo anno</p>
+    <p>Scrivi una cosa bella che vuoi per te nel 2027.<br>Resta salvata sul tuo telefono.</p>
+    <textarea id="wish" placeholder="Il mio augurio..."></textarea>
+    <button id="saveWish">Salva</button>
+    <p class="sub" id="saved"></p>
+  </div>
+  <p class="sub" style="text-align:center">Buon Natale, Clara &#128154; &mdash; Tony</p>
+</div>
+</div>
 <script>
-const GAME_ID="noi";
-const Q=new URLSearchParams(location.search);
-const N=[(Q.get("a")||"Panda").slice(0,14),(Q.get("b")||"Viaggiatore").slice(0,14)];
-const EXTRA=(Q.get("m")||"").slice(0,200);
-const TEST=/test/.test(location.search);
-const $=id=>document.getElementById(id), app=$("app");
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(GAME_ID+k));return v===null?d:v}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(GAME_ID+k,JSON.stringify(v))}catch(e){}};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function rain(n){for(let i=0;i<(n||30);i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1F49A}","\u2728","\u{1F496}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
-let ac=null;function tone(f,d,v,t){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;const T=ac.currentTime+(t||0);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(v||.07,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+(d||.2));o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+(d||.2)+.02)}catch(e){}}
-const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,.07,i*.12));
-const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-app.innerHTML = `<h1>Buon Natale</h1><div class="card center"><p style="font-size:40px;margin:0 0 6px">\u{1F381}</p><p>Il vostro regalo si sta preparando.\nTornate a trovarci presto!</p></div>`;
-
+const SAY=[
+"Le cose piccole, fatte con cura, restano.",
+"Non serve correre: anche il panda arriva, un po' di bambù alla volta. \u{1F43C}",
+"Chi sorride per primo, di solito accende la stanza.",
+"Un'amicizia vera si riconosce dal silenzio che non pesa.",
+"Ogni giorno è una pagina bianca: scrivici qualcosa di gentile.",
+"Il coraggio è fare un passo anche quando non si vede la fine della strada.",
+"Riposare non è perdere tempo: è prepararsi.",
+"Le parole gentili costano poco e valgono molto.",
+"Anche da lontano, chi ti vuole bene ti pensa.",
+"Una buona giornata comincia da un respiro lento.",
+"Non devi essere perfetta per essere preziosa.",
+"Chi semina piccole gentilezze raccoglie sorrisi.",
+"Il segreto è non smettere di essere curiosi.",
+"Le stelle più belle si vedono quando fa buio."];
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem("clara-"+k)||""}catch(e){return ""}};
+const set=(k,v)=>{try{localStorage.setItem("clara-"+k,v)}catch(e){}};
+function rain(){for(let i=0;i<26;i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1F49A}","\u2728","\u{1F43C}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
+function tone(f,t){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,a.currentTime+t);g.gain.linearRampToValueAtTime(.07,a.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+.3);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.35)}catch(e){}}
+const d=new Date(), day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+$("say").textContent=SAY[day%SAY.length];
+$("wish").value=get("wish"); if(get("wish")) $("saved").textContent="Salvato \u{1F49A}";
+$("open").onclick=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.12));rain();$("hello").classList.add("hidden");$("main").classList.remove("hidden")};
+$("saveWish").onclick=()=>{set("wish",$("wish").value);$("saved").textContent="Salvato \u{1F49A}"};
 </script></body></html>
