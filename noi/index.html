@@ -17,7 +17,7 @@ p{line-height:1.55;font-size:17px;margin:0 0 14px}
 button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#3f7d54;color:#fff;box-shadow:0 6px 16px rgba(63,125,84,.4);margin:6px 4px}
 button.alt{background:#fff;color:#3f7d54;border:2px solid #9cc2a5;box-shadow:none}
 textarea{width:100%;font:inherit;font-size:16px;min-height:90px;border:2px solid #cfe0c8;border-radius:14px;padding:12px;color:#2f3b2c;background:#fff;outline:none;resize:none}
-.sign{color:#c9962b;font-weight:700}
+.g{display:block;text-align:left;text-decoration:none;color:#2f3b2c;background:#f7f3e6;border:2px solid #cfe0c8;border-radius:16px;padding:12px 14px;margin:10px 0}.g b{display:block;font-size:18px;color:#3f7d54}.g span{font-size:14px;opacity:.75}.sign{color:#c9962b;font-weight:700}
 .hidden{display:none}
 .fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
@@ -31,18 +31,18 @@ textarea{width:100%;font:inherit;font-size:16px;min-height:90px;border:2px solid
 </div>
 <div id="main" class="hidden">
   <div class="card">
-    <p class="sub">Il pensiero di oggi</p>
-    <p class="say" id="say"></p>
-    <p class="sub">Torna domani: ce n'&egrave; uno nuovo ogni giorno &#128060;</p>
+    <p class="sub">Scegli da dove cominciare</p>
+    <a class="g" href="../c1/?a=Clara&b=Massimo"><b>&#128154; Le domande del cuore</b><span>22 domande da farvi a vicenda</span></a>
+    <a class="g" href="../c2/?a=Clara&b=Massimo"><b>&#129504; Quanto mi conosci?</b><span>10 domande, chi vince?</span></a>
+    <a class="g" href="../c3/?a=Clara&b=Massimo"><b>&#9993;&#65039; Dodici buste</b><span>una busta al mese, da aprire insieme</span></a>
+    <a class="g" href="../c4/?a=Clara&b=Massimo"><b>&#128273; Il cifrario</b><span>5 indovinelli per aprire il messaggio</span></a>
   </div>
   <div class="card">
-    <p class="sub">Un augurio per il nuovo anno</p>
-    <p>Scrivi una cosa bella che vuoi per te nel 2027.<br>Resta salvata sul tuo telefono.</p>
-    <textarea id="wish" placeholder="Il mio augurio..."></textarea>
-    <button id="saveWish">Salva</button>
-    <p class="sub" id="saved"></p>
+    <p class="sub">Il pensiero di oggi</p>
+    <p class="say" id="say"></p>
   </div>
-  <p class="sub" style="text-align:center">Buon Natale, Clara &#128154; &mdash; Tony</p>
+  <p class="sub" style="text-align:center">Buon Natale &#128154; &mdash; Tony</p>
+  <p class="sub" style="display:none"><textarea id="wish"></textarea><button id="saveWish"></button><span id="saved"></span></p>
 </div>
 </div>
 <script>
