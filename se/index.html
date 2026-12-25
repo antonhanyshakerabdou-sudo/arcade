@@ -26,15 +26,26 @@ textarea{width:100%;font:inherit;font-size:16px;min-height:90px;border:2px solid
 <script>
 const Q=new URLSearchParams(location.search);
 const N=[(Q.get("a")||"Clara").slice(0,14),(Q.get("b")||"Massimo").slice(0,14)];
-const QS=[
-["un regalo di Natale",["Un libro","Una sciarpa morbida","Un viaggio","Un biglietto scritto a mano"]],
-["un dolce di Natale",["Pandoro","Panettone","Torrone","Cioccolata calda"]],
-["un suono del Natale",["Campane","Un coro","Una musica da ballare","Il silenzio della neve"]],
-["una decorazione dell'albero",["La stella in cima","Una pallina lucida","Le lucine","Un fiocco rosso"]],
-["un animale d'inverno",["Un panda","Una renna","Un gufo","Un orsetto"]],
-["un film di Natale",["Una commedia","Un cartone animato","Un film romantico","Un'avventura fantasy"]],
-["una serata d'inverno",["Sul divano con la coperta","Una passeggiata sotto le luci","Una cena con gli amici","Un film al cinema"]],
-["un augurio per l'anno nuovo",["Salute","Viaggi","Serenità","Tante risate"]]];
+const ALL=[
+["un regalo di Natale",["Un libro","Una sciarpa morbida","Un viaggio","Un biglietto scritto a mano","Un gioco da tavolo","Una cena speciale"]],
+["un dolce di Natale",["Pandoro","Panettone","Torrone","Cioccolata calda","Biscotti allo zenzero","Struffoli"]],
+["un suono del Natale",["Campane","Un coro","Musica da ballare","Il silenzio della neve","Il camino che scoppietta","Una risata"]],
+["una decorazione dell'albero",["La stella in cima","Una pallina lucida","Le lucine","Un fiocco rosso","Un angioletto","Una pigna dorata"]],
+["un animale d'inverno",["Un panda","Una renna","Un gufo","Un orsetto","Una volpe","Un pinguino"]],
+["un film di Natale",["Una commedia","Un cartone animato","Un film romantico","Un'avventura fantasy","Un giallo","Un documentario sulla natura"]],
+["una serata d'inverno",["Sul divano con la coperta","Una passeggiata sotto le luci","Una cena con gli amici","Un film al cinema","Giochi da tavolo","Pizza e musica"]],
+["un augurio per l'anno nuovo",["Salute","Viaggi","Serenità","Tante risate","Nuove avventure","Più tempo per sé"]],
+["una bevanda calda",["Cioccolata","Tè","Caffè","Latte col miele","Cappuccino","Tisana"]],
+["una vacanza",["Mare","Montagna","Città d'arte","Casa e divano","Campagna","Un viaggio lontano"]],
+["un superpotere",["Volare","Teletrasporto","Fermare il tempo","Leggere nel pensiero","Parlare con gli animali","Essere invisibile"]],
+["un colore del Natale",["Rosso","Verde","Oro","Bianco neve","Argento","Blu notte"]],
+["un lavoretto di Natale",["Fare l'albero","Cucinare","Incartare i regali","Preparare i biscotti","Apparecchiare la tavola","Scegliere la musica"]],
+["un posto d'inverno",["Una baita nella neve","Una spiaggia d'inverno","Un mercatino di Natale","Una biblioteca","Un bosco","Una città illuminata"]],
+["un oggetto",["Una coperta","Una lanterna","Una bussola","Una tazza","Un orologio","Un libro"]],
+["una canzone",["Dolce e lenta","Allegra","Un classico","Una novità","Solo musica","Da cantare in coro"]]];
+const QS=[];
+function newDeck(){const a=ALL.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}QS.splice(0,QS.length,...a.slice(0,10))}
+newDeck();
 const $=id=>document.getElementById(id), app=$("app");
 let ac=null;function tone(f,t){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),T=ac.currentTime+t;g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.07,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+.3);o.frequency.value=f;o.connect(g);g.connect(ac.destination);o.start(T);o.stop(T+.35)}catch(e){}}
 const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12));
@@ -42,7 +53,7 @@ function rain(){for(let i=0;i<24;i++){const e=document.createElement("div");e.cl
 let r=0,score=0,sel=null;
 const subj=()=>r%2, guesser=()=>1-(r%2);
 function bar(){return '<div class="bar"><i style="width:'+(r/QS.length*100)+'%"></i></div>'}
-function intro(){app.innerHTML='<h1>Se fossi…</h1><div class="card"><p class="big">\u{1F384}</p><p>Un gioco da fare insieme, con un solo telefono.</p><p>Uno risponde su se stesso, l’altro prova a indovinare. Sono 8 domande: a quanti punti arrivate?</p><p class="small">Con chi giochi?</p><input type="text" id="who2" maxlength="14" value="'+N[1]+'" style="width:100%;font:inherit;font-size:16px;border:2px solid #cfe0c8;border-radius:14px;padding:10px;text-align:center;margin:0 0 12px"><button id="go">Cominciamo</button></div><a class="back" href="../noi/">← Torna ai giochi</a>';$("go").onclick=()=>{N[1]=($("who2").value||"").trim().slice(0,14)||N[1];chime();passTo(subj(),"risponde su di sé",pickSelf)}}
+function intro(){app.innerHTML='<h1>Se fossi…</h1><div class="card"><p class="big">\u{1F384}</p><p>Un gioco da fare insieme, con un solo telefono.</p><p>Uno risponde su se stesso, l’altro prova a indovinare. Sono 10 domande, ogni volta diverse: a quanti punti arrivate?</p><p class="small">Con chi giochi?</p><input type="text" id="who2" maxlength="14" value="'+N[1]+'" style="width:100%;font:inherit;font-size:16px;border:2px solid #cfe0c8;border-radius:14px;padding:10px;text-align:center;margin:0 0 12px"><button id="go">Cominciamo</button></div><a class="back" href="../noi/">← Torna ai giochi</a>';$("go").onclick=()=>{N[1]=($("who2").value||"").trim().slice(0,14)||N[1];chime();passTo(subj(),"risponde su di sé",pickSelf)}}
 function passTo(i,what,next){app.innerHTML=bar()+'<div class="card"><p class="sub">Passa il telefono a</p><h1>'+N[i]+'</h1><p>che adesso '+what+'.<br><span class="small">L’altro non guarda!</span></p><button id="ok">Sono pronto/a</button></div>';$("ok").onclick=next}
 function pickSelf(){const q=QS[r];app.innerHTML=bar()+'<div class="card"><p class="sub">Domanda '+(r+1)+' di '+QS.length+'</p><p class="q">Se tu fossi '+q[0]+', saresti…</p>'+q[1].map((o,i)=>'<button class="opt" data-i="'+i+'">'+o+'</button>').join("")+'</div>';
  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;tone(660,0);passTo(guesser(),"prova a indovinare",guess)})}
@@ -52,7 +63,7 @@ function reveal(g){const q=QS[r],ok=g===sel;if(ok){score++;chime();try{navigator
  app.innerHTML=bar()+'<div class="card"><p class="big">'+(ok?"\u{1F49A}":"\u{1F604}")+'</p><p class="q">'+(ok?"Preso!":"Eh no!")+'</p><p>'+N[subj()]+' ha scelto: <b>'+q[1][sel]+'</b></p><p class="small">Punti: '+score+'</p><button id="nx">Avanti</button></div>';
  $("nx").onclick=()=>{r++;if(r>=QS.length)end();else passTo(subj(),"risponde su di sé",pickSelf)}}
 function end(){rain();chime();const t=score>=6?"Sintonia perfetta! Vi leggete come un libro.":score>=3?"Vi conoscete bene, e c’è ancora tanto da scoprire.":"Avete tante cose belle da scoprire l’uno dell’altro.";
- app.innerHTML='<div class="card"><p class="big">\u{1F384}</p><h1>'+score+' su '+QS.length+'</h1><p>'+t+'</p><p class="sign">Buon Natale, '+N[0]+' e '+N[1]+'! \u{1F49A}</p><button id="again">Gioca ancora</button></div><a class="back" href="../noi/">← Torna ai giochi</a>';$("again").onclick=()=>{r=0;score=0;intro()}}
+ app.innerHTML='<div class="card"><p class="big">\u{1F384}</p><h1>'+score+' su '+QS.length+'</h1><p>'+t+'</p><p class="sign">Buon Natale, '+N[0]+' e '+N[1]+'! \u{1F49A}</p><button id="again">Gioca ancora</button></div><a class="back" href="../noi/">← Torna ai giochi</a>';$("again").onclick=()=>{r=0;score=0;newDeck();intro()}}
 intro();
 
 </script></body></html>
