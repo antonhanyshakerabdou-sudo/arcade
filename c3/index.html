@@ -49,7 +49,7 @@ const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 // ====== PERSONALIZZA QUI ======
 const CFG = {
   titolo: "Dodici buste",
-  intro: "Una busta al mese, per un anno intero.\nOgni busta si apre solo il giorno giusto: ci trovate una frase, una promessa e un pensiero.\nCosì sono con voi tutto l'anno, anche da lontano.",
+  intro: "Una busta al mese, per un anno intero.\nOgni busta si apre solo il giorno giusto: ci trovate una frase e una piccola idea, solo se vi va.\nCosì sono con voi tutto l'anno, anche da lontano.",
   da: "Anton",
 };
 // date di apertura (anno, mese 1-12, giorno), frase, promessa
@@ -81,7 +81,7 @@ function home() {
 }
 function view(i) {
   const e = E[i]; opened[i] = 1; save("op", opened); chime(); rain(16);
-  app.innerHTML = `<h1>Busta ${i + 1}</h1><div class="card"><p class="sub">${fmt(dateOf(e))}</p><div class="q">\u201C${esc(e[3])}\u201D</div><h2>La promessa</h2><p>${esc(e[4])}</p>${i === 0 && EXTRA ? `<p><b>${esc(EXTRA)}</b></p>` : ""}<p class="small center">\u2014 ${esc(CFG.da)}</p></div><div class="center"><button class="alt" id="bk">Indietro</button></div>`;
+  app.innerHTML = `<h1>Busta ${i + 1}</h1><div class="card"><p class="sub">${fmt(dateOf(e))}</p><div class="q">\u201C${esc(e[3])}\u201D</div><h2>Un'idea, se vi va</h2><p>${esc(e[4])}</p>${i === 0 && EXTRA ? `<p><b>${esc(EXTRA)}</b></p>` : ""}<p class="small center">\u2014 ${esc(CFG.da)}</p></div><div class="center"><button class="alt" id="bk">Indietro</button></div>`;
   $("bk").onclick = home;
 }
 home();

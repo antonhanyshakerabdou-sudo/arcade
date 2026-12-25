@@ -17,13 +17,13 @@ p{line-height:1.55;font-size:17px;margin:0 0 14px}
 button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:99px;padding:13px 26px;background:#3f7d54;color:#fff;box-shadow:0 6px 16px rgba(63,125,84,.4);margin:6px 4px}
 button.alt{background:#fff;color:#3f7d54;border:2px solid #9cc2a5;box-shadow:none}
 textarea{width:100%;font:inherit;font-size:16px;min-height:90px;border:2px solid #cfe0c8;border-radius:14px;padding:12px;color:#2f3b2c;background:#fff;outline:none;resize:none}
-.g{display:block;text-align:left;text-decoration:none;color:#2f3b2c;background:#f7f3e6;border:2px solid #cfe0c8;border-radius:16px;padding:12px 14px;margin:10px 0}.g b{display:block;font-size:18px;color:#3f7d54}.g span{font-size:14px;opacity:.75}.sign{color:#c9962b;font-weight:700}
+.g{display:block;text-align:left;text-decoration:none;color:#2f3b2c;background:#f7f3e6;border:2px solid #cfe0c8;border-radius:16px;padding:12px 14px;margin:10px 0}.g b{display:block;font-size:18px;color:#3f7d54}.g span{font-size:14px;opacity:.75}.fly{position:relative;height:110px;margin:0 0 4px}.pb{position:absolute;left:50%;top:34px;margin-left:-32px;font-size:64px;animation:bob 3s ease-in-out infinite}.bl{position:absolute;left:50%;top:0;margin-left:6px;font-size:42px;animation:bob 3s ease-in-out infinite .2s}@keyframes bob{0%,100%{transform:translateY(8px) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}.glide{position:fixed;font-size:26px;pointer-events:none;animation:glide linear infinite;z-index:1;opacity:.9}@keyframes glide{from{transform:translateX(-60px)}to{transform:translateX(110vw)}}.sign{color:#c9962b;font-weight:700}
 .hidden{display:none}
 .fall{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(40deg);opacity:.8}}
 </style></head><body><div id="app">
 <div id="hello" class="card">
-  <p class="big">&#127873;</p>
+  <div class="fly"><span class="pb">&#128060;</span><span class="bl">&#127880;</span></div>
   <h1>Ciao Clara</h1>
   <p>Buon Natale!<br>Un piccolo pensiero per te,<br>anche da lontano. &#128154;</p>
   <p class="sign">Anton</p>
@@ -63,8 +63,9 @@ const SAY=[
 const $=id=>document.getElementById(id);
 const get=k=>{try{return localStorage.getItem("clara-"+k)||""}catch(e){return ""}};
 const set=(k,v)=>{try{localStorage.setItem("clara-"+k,v)}catch(e){}};
-function rain(){for(let i=0;i<26;i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1F49A}","\u2728","\u{1F43C}","\u2B50"][i%4];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
+function rain(){for(let i=0;i<26;i++){const e=document.createElement("div");e.className="fall";e.textContent=["\u{1F43C}","\u{1F49A}","\u{1F43C}","\u2728","\u{1F388}"][i%5];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(3+Math.random()*3)+"s";e.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
 function tone(f,t){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,a.currentTime+t);g.gain.linearRampToValueAtTime(.07,a.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+.3);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.35)}catch(e){}}
+[[66,9,'1'],[80,13,'.8']].forEach(([t,dur,o],i)=>{const g=document.createElement('div');g.className='glide';g.textContent=['\u{1F43C}\u{1F388}','\u{1F43C}'][i];g.style.top=t+'vh';g.style.animationDuration=dur*1+'s';g.style.opacity=o;document.body.appendChild(g)});
 const d=new Date(), day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
 $("say").textContent=SAY[day%SAY.length];
 $("wish").value=get("wish"); if(get("wish")) $("saved").textContent="Salvato \u{1F49A}";
